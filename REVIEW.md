@@ -1,6 +1,6 @@
 # aiquadtreejs Review
 
-Current review state after the 2026-09-29 ai*js 0.6.0 pass. Fixed findings are summarised; the backlog keeps only documented boundaries and deferred items.
+Current review state after the 2026-12-10 ai*js 0.7.0 pass. Fixed findings are summarised; the backlog keeps only documented boundaries and deferred items.
 
 ## Current Known Issues / Backlog
 
