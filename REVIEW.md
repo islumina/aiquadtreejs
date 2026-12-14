@@ -10,6 +10,7 @@ Current review state after the 2026-12-10 ai*js 0.7.0 pass. Fixed findings are s
 
 ## Fixed Summary
 
+- Package documentation links in the English and Traditional Chinese READMEs and `llms.txt` point npm readers to the three documents hosted in the repository.
 - Nested queries during `retrieveInto()` target writes use their own candidate set. An array subclass or proxy can query the tree while it is being filled and still receive all the original candidates in order. Clearing or disposing the tree drains pending writes.
 - Shared node edges (0.6.0, P3 backlog): nodes store `x0, y0, x1, y1`; the root's `x1 = x + width` is computed once and each child takes its parent's exact edges and the midpoint `x0 + (x1 - x0) / 2`, which `subdivide`, `quadrantIndices` and `isSplitRepresentable` share. Right/bottom children no longer end an ulp short of the parent (e.g. `x: -0.3, width: 2.4` used to end at 2.0999999999999996 instead of 2.1), so an object in that sliver is retrievable again. Pinned by O1-O3 and A14.
 - Construction guard and message prefix (0.6.0, P3 backlog): `createQuadtree()` throws `QuadtreeError` for a missing or non-object options argument or `bounds` instead of a bare `TypeError`, and every `QuadtreeError` message starts with `aiquadtreejs: `. Tests match the class plus an anchored regex (A3-A8, A11-A13, J, L). Not breaking by the 0.6.0 decision; listed under Changed.
