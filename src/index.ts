@@ -114,9 +114,10 @@ export interface Quadtree<T extends AABB> {
   /**
    * Reduced-allocation variant of {@link retrieve}.
    *
-   * Collects candidates using the same walk as {@link retrieve}, then sets
-   * `target.length = 0` and pushes each candidate into it. A nested query
-   * from a target write has its own results.
+   * Walks the tree using the same iterative DFS + Set-based dedup as
+   * {@link retrieve}, then clears `target` (sets `target.length = 0`),
+   * pushes each deduplicated candidate into `target` and returns it.
+   * A nested query from a target write has its own results.
    *
    * Designed for hot-path callers (per-frame broadphase queries in a game
    * loop) that hold a permanent `T[]` buffer and want to avoid allocating a
@@ -480,14 +481,20 @@ export function createQuadtree<T extends AABB>(opts: QuadtreeOptions): Quadtree<
     insertNode(state.root, obj, state.maxObjects, state.maxLevels);
   }
 
-  // Target writes can run user code. While a target is being filled, nested
-  // queries need a separate candidate set. The walk itself uses plain nodes.
+  // Reusable scratch for retrieveSet, hoisted to avoid a fresh DFS stack per
+  // call. The returned Set never escapes the module: retrieve copies it out
+  // via Array.from and retrieveInto via a synchronous push loop. Target writes
+  // can run user code. While a target is being filled, nested queries need a
+  // separate candidate set. The walk itself uses plain nodes.
+  // scratchSet.clear() still rebuilds the Set's backing table on V8, so this
+  // does not make retrieveInto literally allocation-free — see its JSDoc.
   const scratchSet = new Set<T>();
   const activeWrites: Set<T>[] = [];
   const scratchStack: Node<T>[] = [];
   const scratchRegion: AABB = { x: 0, y: 0, width: 0, height: 0 };
 
-  // Validate `region` and collect the deduplicated candidates.
+  // Validate `region` and collect the deduplicated candidates into scratchSet,
+  // or into a fresh Set if a retrieveInto target write is active.
   //
   // Each region field is read exactly once, validated, and only then copied
   // into scratchRegion, so an accessor-backed region (e.g. PixiJS v8 `Bounds`)
@@ -564,6 +571,10 @@ export function createQuadtree<T extends AABB>(opts: QuadtreeOptions): Quadtree<
   function clear(): void {
     ck();
     clearNode(state.root);
+    // Drain internal scratch so that a tree held alive but not queried after
+    // clear() does not pin the previous query's object references against GC.
+    // (dispose() drains scratch for the same reason; clear() now provides the
+    // same guarantee for the per-frame rebuild pattern.)
     clearScratch();
   }
 
