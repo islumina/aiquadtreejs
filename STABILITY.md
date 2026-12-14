@@ -18,11 +18,11 @@
 - Inserted object references are not cloned. They are re-read whenever their node subdivides, so an object moved before the next `clear()` is routed by its new coordinates.
 - Retrieval is broadphase and deduplicated, and it is complete: every inserted object that shares a point with the query region inside `bounds` is returned. On each axis a zero extent is the point `{x}` and a positive extent is the right-open span `[x, x + width)`. Brute-force property tests pin this.
 - `retrieve()` and `retrieveInto()` read each region field once and walk with the validated values.
-- `retrieveInto()` checks that `target` is an array before touching it, preserves its identity, and clears it first.
+- `retrieveInto()` checks that `target` is an array, validates the region and collects candidates before clearing the target and pushing the results. It preserves the target's identity.
 - `clear()` drains node contents and scratch references.
 - `dispose()` is idempotent and permanent. After it, every other method throws `QuadtreeDisposedError` before validating its arguments.
 - Misuse errors are `QuadtreeError`; every message starts with `aiquadtreejs: `, and `error.name` equals the class name.
-- Re-entrancy: the tree dispatches no events, runs no callbacks and has no mailbox. The only user code it runs is property getters on `bounds`, query regions and inserted objects. `bounds` and region fields are read once before any state changes, so a region getter that calls back into the tree completes before the walk starts. Getters on inserted objects are re-read during `insert()` and later subdivisions and must not call back into the same tree. Separate trees are independent.
+- A query region's getters run before traversal. A `retrieveInto()` target can also run user code when its length is set or its `push()` method is called. A nested query on the same tree uses its own candidates. Getters on inserted objects are re-read during `insert()` and later subdivisions and must not call back into the same tree. Separate trees are independent.
 
 ## Zero-Size Point Boundary Semantics
 

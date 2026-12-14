@@ -10,6 +10,7 @@ Current review state after the 2026-12-10 ai*js 0.7.0 pass. Fixed findings are s
 
 ## Fixed Summary
 
+- Nested queries during `retrieveInto()` target writes use their own candidate set. An array subclass or proxy can query the tree while it is being filled and still receive all the original candidates in order. Clearing or disposing the tree drains pending writes.
 - Shared node edges (0.6.0, P3 backlog): nodes store `x0, y0, x1, y1`; the root's `x1 = x + width` is computed once and each child takes its parent's exact edges and the midpoint `x0 + (x1 - x0) / 2`, which `subdivide`, `quadrantIndices` and `isSplitRepresentable` share. Right/bottom children no longer end an ulp short of the parent (e.g. `x: -0.3, width: 2.4` used to end at 2.0999999999999996 instead of 2.1), so an object in that sliver is retrievable again. Pinned by O1-O3 and A14.
 - Construction guard and message prefix (0.6.0, P3 backlog): `createQuadtree()` throws `QuadtreeError` for a missing or non-object options argument or `bounds` instead of a bare `TypeError`, and every `QuadtreeError` message starts with `aiquadtreejs: `. Tests match the class plus an anchored regex (A3-A8, A11-A13, J, L). Not breaking by the 0.6.0 decision; listed under Changed.
 - Broadphase-completeness oracle (0.6.0, P3 backlog): `prop5` (`retrieve`) and `prop6` (`retrieveInto`) build trees over float bounds with negative origins (`maxObjects` 1-8, `maxLevels` 1-12, up to 200 objects including points, partly or fully outside objects, and one-ulp slivers on the exclusive edge) and assert that every object sharing a point with the region inside the root is returned. The oracle clips to the root because objects are indexed only by their part inside it. Against the pre-0.6.0 source it fails on 49 of 50 seeds; the fixed source passed 60,000 runs (600 seeds). Deterministic additions: A14 (getter-backed bounds), O1 (the negative-origin edge case), I16 (1,000 `retrieveInto` calls on one buffer).
@@ -30,7 +31,7 @@ Current review state after the 2026-12-10 ai*js 0.7.0 pass. Fixed findings are s
 
 ## Closed Without Change
 
-- Re-entrancy mailbox: the family FIFO-mailbox rule covers state-owning dispatchers (aifsmjs, aispritejs). The tree dispatches no events and runs no callbacks; the only user code it runs is property getters, and STABILITY.md states that clause.
+- Re-entrancy mailbox: the family FIFO-mailbox rule covers state-owning dispatchers (aifsmjs, aispritejs). The tree dispatches no events. STABILITY.md covers re-entry from property access and target writes.
 - Extents below half an ulp: a positive `width` whose sum is absorbed (`x + width === x` in floating point, e.g. `x: 1e17, width: 1`) is an empty right-open span, so such an object is not indexed and such root bounds index nothing. This follows the documented float semantics and needs coordinates about 1e16 times larger than the extent; treating it as a point would change the zero-extent rule for every caller.
 - Moving an inserted object before `clear()`: objects are stored by reference and re-read when their node subdivides, so a moved object is routed by its new coordinates. Cloning would break the reference-returning contract and add per-insert allocation; README and STABILITY.md now say to rebuild instead.
 
