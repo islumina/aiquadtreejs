@@ -1,12 +1,14 @@
 # aiquadtreejs Review
 
-Current review state after the 2026-12-10 ai*js 0.7.0 pass. Fixed findings are summarised; the backlog keeps only documented boundaries and deferred items.
+Current review state after the 2026-12-14 ai*js 0.7.x patch review.
 
 ## Current Known Issues / Backlog
 
 | Priority | Area | Status | Notes |
 | --- | --- | --- | --- |
 | P3 | Unbounded `maxLevels` (node-count blowup) | Documented | High depths plus spanning objects can explode node counts. Current behavior leaves the cap to callers. |
+| P3 | Empty floating-point spans | Deferred | A positive extent can round to an empty span and still yield broadphase candidates. Excluding those candidates would change existing query results. |
+| P3 | Failed insertion during subdivision | Deferred | If a stored object's getter throws during redistribution, the new object can remain queryable. Rolling it back would change the state callers see after an exception. |
 
 ## Fixed Summary
 
@@ -33,7 +35,7 @@ Current review state after the 2026-12-10 ai*js 0.7.0 pass. Fixed findings are s
 ## Closed Without Change
 
 - Re-entrancy mailbox: the family FIFO-mailbox rule covers state-owning dispatchers (aifsmjs, aispritejs). The tree dispatches no events. STABILITY.md covers re-entry from property access and target writes.
-- Extents below half an ulp: a positive `width` whose sum is absorbed (`x + width === x` in floating point, e.g. `x: 1e17, width: 1`) is an empty right-open span, so such an object is not indexed and such root bounds index nothing. This follows the documented float semantics and needs coordinates about 1e16 times larger than the extent; treating it as a point would change the zero-extent rule for every caller.
+- Extents below half an ulp: a positive `width` whose sum is absorbed (`x + width === x` in floating point, e.g. `x: 1e17, width: 1`) is an empty right-open span. Treating it as a point would change the zero-extent rule. Candidate exclusion for empty spans is tracked above.
 - Moving an inserted object before `clear()`: objects are stored by reference and re-read when their node subdivides, so a moved object is routed by its new coordinates. Cloning would break the reference-returning contract and add per-insert allocation; README and STABILITY.md now say to rebuild instead.
 
 ## Verification Baseline
