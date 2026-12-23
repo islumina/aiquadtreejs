@@ -114,9 +114,10 @@ export interface Quadtree<T extends AABB> {
   /**
    * Reduced-allocation variant of {@link retrieve}.
    *
-   * Clears `target` (sets `target.length = 0`), walks the tree using the same
-   * iterative DFS + Set-based dedup as {@link retrieve}, then writes every
-   * deduplicated candidate into `target` and returns it.
+   * Walks the tree using the same iterative DFS + Set-based dedup as
+   * {@link retrieve}, then clears `target` (sets `target.length = 0`),
+   * pushes each deduplicated candidate into `target` and returns it.
+   * A nested query from a target write has its own results.
    *
    * Designed for hot-path callers (per-frame broadphase queries in a game
    * loop) that hold a permanent `T[]` buffer and want to avoid allocating a
@@ -481,16 +482,19 @@ export function createQuadtree<T extends AABB>(opts: QuadtreeOptions): Quadtree<
   }
 
   // Reusable scratch for retrieveSet, hoisted to avoid a fresh DFS stack per
-  // call. Safe because the returned Set never escapes the module: retrieve
-  // copies it out via Array.from and retrieveInto via a push loop, both
-  // synchronously and fully before any subsequent call. Note that
+  // call. The returned Set never escapes the module: retrieve copies it out
+  // via Array.from and retrieveInto via a synchronous push loop. Target writes
+  // can run user code. While a target is being filled, nested queries need a
+  // separate candidate set. The walk itself uses plain nodes.
   // scratchSet.clear() still rebuilds the Set's backing table on V8, so this
   // does not make retrieveInto literally allocation-free — see its JSDoc.
   const scratchSet = new Set<T>();
+  const activeWrites: Set<T>[] = [];
   const scratchStack: Node<T>[] = [];
   const scratchRegion: AABB = { x: 0, y: 0, width: 0, height: 0 };
 
-  // Validate `region` and collect the deduplicated candidates into scratchSet.
+  // Validate `region` and collect the deduplicated candidates into scratchSet,
+  // or into a fresh Set if a retrieveInto target write is active.
   //
   // Each region field is read exactly once, validated, and only then copied
   // into scratchRegion, so an accessor-backed region (e.g. PixiJS v8 `Bounds`)
@@ -523,17 +527,18 @@ export function createQuadtree<T extends AABB>(opts: QuadtreeOptions): Quadtree<
     scratchRegion.y = ry;
     scratchRegion.width = rw;
     scratchRegion.height = rh;
-    scratchSet.clear();
+    const candidates = activeWrites.length === 0 ? scratchSet : new Set<T>();
+    candidates.clear();
     scratchStack.length = 0;
     scratchStack.push(state.root);
     while (scratchStack.length > 0) {
       const node = scratchStack.pop();
       if (node === undefined) continue;
       if (!nodeOverlaps(node, scratchRegion)) continue;
-      for (const obj of node.objects) scratchSet.add(obj);
+      for (const obj of node.objects) candidates.add(obj);
       for (const child of node.children) scratchStack.push(child);
     }
-    return scratchSet;
+    return candidates;
   }
 
   function retrieve(region: AABB): T[] {
@@ -547,9 +552,20 @@ export function createQuadtree<T extends AABB>(opts: QuadtreeOptions): Quadtree<
       throw new QuadtreeError("aiquadtreejs: retrieveInto target must be an array");
     }
     const set = retrieveSet(region);
-    target.length = 0;
-    for (const v of set) target.push(v);
-    return target;
+    activeWrites.push(set);
+    try {
+      target.length = 0;
+      for (const v of set) target.push(v);
+      return target;
+    } finally {
+      activeWrites.pop();
+    }
+  }
+
+  function clearScratch(): void {
+    scratchSet.clear();
+    for (const set of activeWrites) set.clear();
+    scratchStack.length = 0;
   }
 
   function clear(): void {
@@ -559,8 +575,7 @@ export function createQuadtree<T extends AABB>(opts: QuadtreeOptions): Quadtree<
     // clear() does not pin the previous query's object references against GC.
     // (dispose() drains scratch for the same reason; clear() now provides the
     // same guarantee for the per-frame rebuild pattern.)
-    scratchSet.clear();
-    scratchStack.length = 0;
+    clearScratch();
   }
 
   function dispose(): void {
@@ -568,8 +583,7 @@ export function createQuadtree<T extends AABB>(opts: QuadtreeOptions): Quadtree<
     state.disposed = true;
     state.root.objects.length = 0;
     state.root.children.length = 0;
-    scratchSet.clear();
-    scratchStack.length = 0;
+    clearScratch();
   }
 
   return {

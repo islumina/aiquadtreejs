@@ -2,6 +2,11 @@
 
 All notable changes to aiquadtreejs are summarized here.
 
+## [Unreleased]
+
+- Fixed missing or duplicate `retrieveInto()` candidates when a target array's `push()` or a proxy's length setter queries the same tree.
+- Both READMEs and `llms.txt` now link to the repository copies of the stability contract, review backlog and release history so the links work from an installed package.
+
 ## [0.7.0] - 2026-12-10
 
 ### Breaking

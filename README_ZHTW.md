@@ -71,9 +71,9 @@ const candidates = tree.retrieve({ x: 80, y: 80, width: 120, height: 120 });
 
 - 短索引：[`llms.txt`](llms.txt)
 - 完整生成內容：[`llms-full.txt`](llms-full.txt)
-- 穩定度契約：[`STABILITY.md`](STABILITY.md)
-- 目前 review backlog：[`REVIEW.md`](REVIEW.md)
-- 版本紀錄：[`CHANGELOG.md`](CHANGELOG.md)
+- 穩定度契約：[`STABILITY.md`](https://github.com/islumina/aiquadtreejs/blob/main/STABILITY.md)
+- 目前 review backlog：[`REVIEW.md`](https://github.com/islumina/aiquadtreejs/blob/main/REVIEW.md)
+- 版本紀錄：[`CHANGELOG.md`](https://github.com/islumina/aiquadtreejs/blob/main/CHANGELOG.md)
 
 ## License
 
