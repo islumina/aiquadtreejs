@@ -2,7 +2,7 @@
 
 All notable changes to aiquadtreejs are summarized here.
 
-## [Unreleased]
+## [0.7.2] - 2026-12-25
 
 ### Performance
 
