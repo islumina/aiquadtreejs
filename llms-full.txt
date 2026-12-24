@@ -100,6 +100,12 @@ MIT
 
 All notable changes to aiquadtreejs are summarized here.
 
+## [Unreleased]
+
+### Performance
+
+- Per-frame rebuilds are faster and allocate less memory. Insertion and subdivision now route objects with a four-bit mask instead of allocating an array at each split. No API or behaviour changes.
+
 ## [0.7.1] - 2026-12-23
 
 - Fixed missing or duplicate `retrieveInto()` candidates when a target array's `push()` or a proxy's length setter queries the same tree.
