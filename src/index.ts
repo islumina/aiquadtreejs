@@ -242,7 +242,7 @@ function makeNode<T extends AABB>(
   return { x0, y0, x1, y1, level, objects: [], children: [] };
 }
 
-// Split line of [a, b). subdivide, quadrantIndices and isSplitRepresentable
+// Split line of [a, b). subdivide, quadrantMask and isSplitRepresentable
 // all use this one formula, so the routing midpoint is bit-for-bit the edge
 // the children were built with.
 function mid(a: number, b: number): number {
@@ -262,7 +262,7 @@ function mid(a: number, b: number): number {
 //     inclusive minimum, exclusive maximum (right-open, matching the box contract)
 //   - positive-extent: keep the strict right-open overlap
 //
-// This matches quadrantIndices' own zero-extent fallback (obj.x >= midX etc.)
+// This matches quadrantMask's own zero-extent fallback (obj.x >= midX etc.)
 // and preserves the invariant that a positive-size object flush on the right/bottom
 // exclusive boundary stays rejected.
 function nodeOverlaps<T extends AABB>(node: Node<T>, box: AABB): boolean {
@@ -277,7 +277,7 @@ function nodeOverlaps<T extends AABB>(node: Node<T>, box: AABB): boolean {
   return inX && inY;
 }
 
-function quadrantIndices<T extends AABB>(node: Node<T>, obj: AABB): number[] {
+function quadrantMask<T extends AABB>(node: Node<T>, obj: AABB): number {
   const midX = mid(node.x0, node.x1);
   const midY = mid(node.y0, node.y1);
   // Zero-extent objects (points) sitting exactly on midX / midY would fall
@@ -287,12 +287,13 @@ function quadrantIndices<T extends AABB>(node: Node<T>, obj: AABB): number[] {
   const inRight = obj.width === 0 ? obj.x >= midX : obj.x + obj.width > midX;
   const inTop = obj.y < midY;
   const inBottom = obj.height === 0 ? obj.y >= midY : obj.y + obj.height > midY;
-  const result: number[] = [];
-  if (inTop && inLeft) result.push(0);
-  if (inTop && inRight) result.push(1);
-  if (inBottom && inLeft) result.push(2);
-  if (inBottom && inRight) result.push(3);
-  return result;
+  // One bit per child keeps routing local without allocating an index array.
+  let mask = 0;
+  if (inTop && inLeft) mask |= 1;
+  if (inTop && inRight) mask |= 2;
+  if (inBottom && inLeft) mask |= 4;
+  if (inBottom && inRight) mask |= 8;
+  return mask;
 }
 
 function subdivide<T extends AABB>(node: Node<T>): void {
@@ -308,7 +309,9 @@ function subdivide<T extends AABB>(node: Node<T>): void {
     makeNode(midX, midY, x1, y1, lvl),
   );
   for (const obj of node.objects) {
-    for (const i of quadrantIndices(node, obj)) {
+    const mask = quadrantMask(node, obj);
+    for (let i = 0; i < 4; i++) {
+      if ((mask & (1 << i)) === 0) continue;
       const child = node.children[i];
       if (child !== undefined) child.objects.push(obj);
     }
@@ -337,13 +340,15 @@ function insertNode<T extends AABB>(
   maxLevels: number,
 ): void {
   // Reject objects entirely outside the root bounds; for inner nodes we
-  // trust `quadrantIndices` to route correctly.
+  // trust `quadrantMask` to route correctly.
   // nodeOverlaps accepts zero-size points/lines sitting exactly on the
   // minimum (left/top) edge with inclusive semantics, whilst positive-size
   // objects retain right-open exclusion on the maximum edge.
   if (node.level === 0 && !nodeOverlaps(node, obj)) return;
   if (node.children.length === 4) {
-    for (const i of quadrantIndices(node, obj)) {
+    const mask = quadrantMask(node, obj);
+    for (let i = 0; i < 4; i++) {
+      if ((mask & (1 << i)) === 0) continue;
       const child = node.children[i];
       if (child !== undefined) insertNode(child, obj, maxObjects, maxLevels);
     }
