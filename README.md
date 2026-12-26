@@ -69,7 +69,7 @@ const candidates = tree.retrieve({ x: 80, y: 80, width: 120, height: 120 });
 
 ## AI Context
 
-- Short index: [`llms.txt`](llms.txt)
+- Short guide for AI agents: [`llms.txt`](llms.txt)
 - Full generated context: [`llms-full.txt`](llms-full.txt)
 - Stability contract: [`STABILITY.md`](https://github.com/islumina/aiquadtreejs/blob/main/STABILITY.md)
 - Current review backlog: [`REVIEW.md`](https://github.com/islumina/aiquadtreejs/blob/main/REVIEW.md)

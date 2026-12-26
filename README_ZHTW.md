@@ -69,7 +69,7 @@ const candidates = tree.retrieve({ x: 80, y: 80, width: 120, height: 120 });
 
 ## AI Context
 
-- 短索引：[`llms.txt`](llms.txt)
+- 給 AI agent 的短指南：[`llms.txt`](llms.txt)
 - 完整生成內容：[`llms-full.txt`](llms-full.txt)
 - 穩定度契約：[`STABILITY.md`](https://github.com/islumina/aiquadtreejs/blob/main/STABILITY.md)
 - 目前 review backlog：[`REVIEW.md`](https://github.com/islumina/aiquadtreejs/blob/main/REVIEW.md)
