@@ -63,7 +63,7 @@ const candidates = tree.retrieve({ x: 80, y: 80, width: 120, height: 120 });
 
 ## Model
 
-- Coordinates are right-open: `{ x, y, width, height }` covers `[x, x + width)` and `[y, y + height)`.
+- A positive width covers `[x, x + width)`. A positive height covers `[y, y + height)`. A zero width covers only `x`, and a zero height covers only `y`.
 - This is a broadphase only. Returned candidates may not actually overlap the query region, but every inserted object that overlaps the region inside `bounds` is returned.
 - Expected usage is per-frame rebuild: `clear()`, insert active bodies, query.
 - Objects spanning quadrant boundaries can be stored in multiple child nodes; results are deduplicated.
@@ -73,7 +73,7 @@ const candidates = tree.retrieve({ x: 80, y: 80, width: 120, height: 120 });
 
 ## Sharp Edges
 
-- Zero-size points (width = 0, height = 0) follow right-open `[x, x+width)` semantics: a point on the minimum `x/y` boundary is **inclusive** and is inserted/retrieved correctly; a point at the exclusive maximum edge is outside the root and is ignored. (Was a bug before 0.5.8; fixed.)
+- For points (width = 0, height = 0), the root includes its left and top edges and excludes its right and bottom edges. (Was a bug before 0.5.8; fixed.)
 - Fully outside objects are ignored by retrieval.
 - `QuadtreeError` is thrown for a missing options object or `bounds`, negative width/height, non-finite coordinates, and a `retrieveInto()` target that is not an array.
 - `retrieveInto()` clears the target array before writing results.
