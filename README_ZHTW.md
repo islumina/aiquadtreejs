@@ -50,7 +50,7 @@ const candidates = tree.retrieve({ x: 80, y: 80, width: 120, height: 120 });
 
 ## Model
 
-- 座標採 right-open：`{ x, y, width, height }` 覆蓋 `[x, x + width)` 與 `[y, y + height)`。
+- 寬度大於零時，範圍為 `[x, x + width)`。高度大於零時，範圍為 `[y, y + height)`。寬度為零時只涵蓋 `x`，高度為零時只涵蓋 `y`。
 - 這只是 broadphase。回傳候選物件不保證真的與 query region 相交，但在 `bounds` 內與 region 重疊的每個已插入物件都一定會回傳。
 - 預期用法是每 frame 重建：`clear()`、插入 active bodies、query。
 - 跨 quadrant 的物件可能存在多個 child nodes；結果會 dedup。
@@ -60,7 +60,7 @@ const candidates = tree.retrieve({ x: 80, y: 80, width: 120, height: 120 });
 
 ## 注意事項
 
-- 零尺寸 point（width = 0, height = 0）遵循 right-open 的 `[x, x+width)` 語意：剛好落在 minimum `x/y` 邊界上的 point 屬於**包含**範圍，會被正確插入與取回；落在 exclusive 的 maximum 邊界上的 point 則在 root 之外，會被忽略。（0.5.8 之前是已知 bug，現已修正。）
+- 對於點（寬度與高度皆為零），根節點包含左邊界與上邊界，右邊界與下邊界則排除在外。（0.5.8 之前是已知 bug，現已修正。）
 - 完全在 bounds 外的物件不會被 retrieve 到。
 - 缺少 options 物件或 `bounds`、負 width/height、非有限座標，以及不是 array 的 `retrieveInto()` target，都會丟 `QuadtreeError`。
 - `retrieveInto()` 會先清空 target array 再寫入結果。
@@ -69,7 +69,7 @@ const candidates = tree.retrieve({ x: 80, y: 80, width: 120, height: 120 });
 
 ## AI Context
 
-- 短索引：[`llms.txt`](llms.txt)
+- 給 AI agent 的短指南：[`llms.txt`](llms.txt)
 - 完整生成內容：[`llms-full.txt`](llms-full.txt)
 - 穩定度契約：[`STABILITY.md`](https://github.com/islumina/aiquadtreejs/blob/main/STABILITY.md)
 - 目前 review backlog：[`REVIEW.md`](https://github.com/islumina/aiquadtreejs/blob/main/REVIEW.md)

@@ -1,10 +1,66 @@
 # aiquadtreejs
 
-Small 2D quadtree broadphase with insert, retrieve, retrieveInto, clear, and dispose.
+Use this 2D quadtree to find possible collisions each frame. Run precise hit tests yourself.
 
-- Start: README.md
-- Stability: https://github.com/islumina/aiquadtreejs/blob/main/STABILITY.md
-- Current backlog: https://github.com/islumina/aiquadtreejs/blob/main/REVIEW.md
-- Changelog: https://github.com/islumina/aiquadtreejs/blob/main/CHANGELOG.md
-- Full generated context: llms-full.txt
-- Rules for AI agents maintaining this repo (repo only, not in the npm package): https://github.com/islumina/aiquadtreejs/blob/main/AGENTS.md
+Install with `npm install aiquadtreejs`.
+
+## Imports
+
+`aiquadtreejs` exports `createQuadtree`, `QuadtreeError`, `QuadtreeDisposedError` and the types `AABB`, `QuadtreeOptions` and `Quadtree<T>`. No peer dependencies are required.
+
+## Example
+
+```ts
+import { createQuadtree, type AABB } from "aiquadtreejs";
+
+type Enemy = AABB & { id: number };
+const tree = createQuadtree<Enemy>({
+  bounds: { x: 0, y: 0, width: 800, height: 600 },
+});
+const enemies: Enemy[] = [
+  { id: 1, x: 80, y: 60, width: 20, height: 20 },
+  { id: 2, x: 300, y: 60, width: 20, height: 20 },
+];
+const candidates: Enemy[] = [];
+
+function frame(x: number, y: number) {
+  tree.clear();
+  for (const enemy of enemies) {
+    enemy.x += 2;
+    tree.insert(enemy);
+  }
+  const pointer = { x, y, width: 0, height: 0 };
+  for (const e of tree.retrieveInto(pointer, candidates)) {
+    if (e.x <= x && x < e.x + e.width && e.y <= y && y < e.y + e.height) {
+      console.log("Hover", e.id);
+    }
+  }
+}
+
+frame(82, 60);
+frame(104, 60);
+tree.dispose();
+```
+
+## Rules
+
+- Supply an options object with `bounds`. The tree reads each bounds field once at creation. Changing the original bounds has no effect.
+- Missing boxes, non-finite fields and negative sizes throw `QuadtreeError`. Root width and height must both be positive.
+- `maxObjects` (default 10) and `maxLevels` (default 4) require positive integers or throw `QuadtreeError`. The first is a split threshold. Keep the depth modest because large objects can occupy many leaves.
+- Positive spans include the left or top edge and exclude the right or bottom edge. A zero size on either axis selects a single coordinate. Points on split lines go right or down.
+- The tree silently ignores valid objects wholly outside the root. Queries wholly outside return no candidates.
+- Call `clear()` before moving or resizing bodies. Reinsert all active bodies before querying. Splitting a node reads their geometry again.
+- Both queries include every overlap inside the root and may include unrelated objects. Skip the body itself when querying with an inserted body.
+- Results contain the original objects, deduplicated by reference. Do not rely on insertion order.
+- `retrieve()` returns a fresh array. `retrieveInto()` replaces the contents of your writable array and returns that same array, even for an empty result.
+- `retrieveInto()` throws `QuadtreeError` for a non-array target before reading the region. An invalid region leaves the buffer intact.
+- Call `dispose()` at teardown. Repeated calls are safe. Once `disposed` is true, all other methods throw `QuadtreeDisposedError` before checking arguments.
+
+## More
+
+See `dist/index.d.ts` (ES modules) and `dist/index.d.cts` (CommonJS) for exact signatures and notes beside the code. Read README.md for longer explanations.
+
+- [STABILITY.md](https://github.com/islumina/aiquadtreejs/blob/main/STABILITY.md)
+- [CHANGELOG.md](https://github.com/islumina/aiquadtreejs/blob/main/CHANGELOG.md)
+- [REVIEW.md](https://github.com/islumina/aiquadtreejs/blob/main/REVIEW.md) lists known open points.
+- [AGENTS.md](https://github.com/islumina/aiquadtreejs/blob/main/AGENTS.md) is for maintaining the repository, not for using the package.
