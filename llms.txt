@@ -2,6 +2,8 @@
 
 Use this 2D quadtree to find possible collisions each frame. Run precise hit tests yourself.
 
+Install with `npm install aiquadtreejs@latest`. Without `@latest`, npm on Node 20 or older silently installs the older 0.6.0.
+
 ## Imports
 
 `aiquadtreejs` exports `createQuadtree`, `QuadtreeError`, `QuadtreeDisposedError` and the types `AABB`, `QuadtreeOptions` and `Quadtree<T>`. No peer dependencies are required.
