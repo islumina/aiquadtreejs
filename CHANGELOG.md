@@ -2,6 +2,14 @@
 
 All notable changes to aiquadtreejs are summarized here.
 
+## [1.0.0] - 2026-12-27
+
+The first stable release. The code is the same as in 0.7.3.
+
+### Documentation
+
+- STABILITY.md states what 1.0 covers.
+
 ## [0.7.3] - 2026-12-26
 
 - Docs: Clarified the coordinate ranges for zero width and zero height in both READMEs.
