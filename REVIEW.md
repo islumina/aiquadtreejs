@@ -7,7 +7,7 @@ Current review state after the 2026-12-14 ai*js 0.7.x patch review.
 | Priority | Area | Status | Notes |
 | --- | --- | --- | --- |
 | P3 | Unbounded `maxLevels` (node-count blowup) | Documented | High depths plus spanning objects can explode node counts. Current behavior leaves the cap to callers. |
-| P3 | Empty floating-point spans | Deferred | A positive extent can round to an empty span and still yield broadphase candidates. Excluding those candidates would change existing query results. |
+| P3 | Empty floating-point spans | Documented | Kept as the 1.0 behaviour. A positive extent can round to an empty span and still yield broadphase candidates. Excluding those candidates would change existing query results. |
 | P3 | Failed insertion during subdivision | Deferred | If a stored object's getter throws during redistribution, the new object can remain queryable. Rolling it back would change the state callers see after an exception. |
 
 ## Fixed Summary
